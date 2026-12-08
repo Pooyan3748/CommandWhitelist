@@ -15,7 +15,8 @@
 
     <description>You decide what commands players can use or tab complete on your server!</description>
     <properties>
-        <java.version>21</java.version>
+        <!-- Common is shared with the legacy (1.8) module, so it must stay at Java 8 -->
+        <java.version>8</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
     <url>youhavetrouble.me</url>
@@ -27,8 +28,7 @@
                 <artifactId>maven-compiler-plugin</artifactId>
                 <version>3.13.0</version>
                 <configuration>
-                    <source>${java.version}</source>
-                    <target>${java.version}</target>
+                    <release>${java.version}</release>
                 </configuration>
             </plugin>
             <plugin>
@@ -64,13 +64,11 @@
     </build>
 
     <repositories>
+        <!-- ConfigurationMaster is hosted here. Keeping it as the only repository that serves
+             "com.github.thatsmusic99" avoids the remaining repositories being probed for it. -->
         <repository>
             <id>pluginwiki-repo</id>
             <url>https://repo.bsdevelopment.org/releases</url>
-        </repository>
-        <repository>
-            <id>velocitypowered-repo</id>
-            <url>https://repo.velocitypowered.com/releases/</url>
         </repository>
         <repository>
             <id>papermc</id>
@@ -107,6 +105,13 @@
             <groupId>io.github.waterfallmc</groupId>
             <artifactId>waterfall-api</artifactId>
             <version>1.21-R0.1-SNAPSHOT</version>
+            <scope>provided</scope>
+        </dependency>
+        <!-- ConfigCache logs through org.slf4j when the platform provides it -->
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-api</artifactId>
+            <version>1.7.36</version>
             <scope>provided</scope>
         </dependency>
     </dependencies>

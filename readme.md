@@ -19,12 +19,21 @@ precisely what commands players can see and use.
 <li>Block completion and execution of specified subcommands</li>
 </ul>
 
-<b>Compatible versions</b>: 1.13+
+<b>Compatible versions</b>: 1.8+
 
 <b>Compatible software</b>:
 - Bukkit-based servers (Spigot, Paper, Airplane, Purpur, etc)
 - Waterfall (NOT Bungeecord!)
 - Velocity
+
+<b>Which jar to install</b>:
+- `CommandWhitelist-Bukkit` - 1.13+ Bukkit-based servers
+- `CommandWhitelist-Legacy` - 1.8 - 1.12 Bukkit-based servers. Install ProtocolLib for it to also hide denied commands and tab completions; without it commands are still blocked, but they stay visible in `/help` and tab completion.
+- `CommandWhitelist-Waterfall` - Waterfall proxies
+- `CommandWhitelist-Velocity` - Velocity proxies
+
+All features work on 1.8 except hiding denied commands from the client's command list and tab completion,
+which needs ProtocolLib on those old versions.
 
 [Download latest release](https://github.com/YouHaveTrouble/CommandWhitelist/releases/latest)
 

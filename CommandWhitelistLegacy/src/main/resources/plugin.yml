@@ -1,0 +1,22 @@
+name: CommandWhitelist
+prefix: CommandWhitelist
+version: ${project.version}
+main: eu.endermite.commandwhitelist.legacy.CommandWhitelistLegacy
+authors: [YouHaveTrouble]
+website: youhavetrouble.me
+# No api-version: this jar is for 1.8 - 1.12, which predate it
+softdepend:
+  - ProtocolLib
+description: Control what commands players can use
+commands:
+  commandwhitelist:
+    aliases:
+      - cw
+    usage: /commandwhitelist [args]
+permissions:
+  commandwhitelist.reload:
+    default: op
+  commandwhitelist.admin:
+    default: op
+  commandwhitelist.bypass:
+    default: op
