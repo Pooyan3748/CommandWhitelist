@@ -3,7 +3,7 @@ package eu.endermite.commandwhitelist.velocity.listener;
 import com.github.retrooper.packetevents.event.PacketListenerAbstract;
 import com.github.retrooper.packetevents.event.PacketListenerPriority;
 import com.github.retrooper.packetevents.event.PacketSendEvent;
-import com.github.retrooper.packetevents.protocol.packettype.PacketType;
+import com.github.retrooper.packetevents.protocol.packettype.PacketTypeCommon;
 import com.github.retrooper.packetevents.protocol.player.User;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerPluginMessage;
 import com.velocitypowered.api.proxy.Player;
@@ -11,6 +11,7 @@ import com.velocitypowered.api.proxy.ProxyServer;
 import com.velocitypowered.api.proxy.ServerConnection;
 import eu.endermite.commandwhitelist.common.ConfigCache;
 
+import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.util.Optional;
 
@@ -19,6 +20,9 @@ import java.util.Optional;
  *
  * <p>The client only ever sees the brand it is sent, so the forwarded brand plugin message is
  * rewritten on its way out. Mirrors what Pl-Hide does with the same config values.
+ *
+ * <p>Since Minecraft 1.20.2 the brand is sent during the configuration phase, before play starts,
+ * while older clients get it as a play phase plugin message. Both are handled.
  */
 public class ServerBrandListener extends PacketListenerAbstract {
 
@@ -27,22 +31,48 @@ public class ServerBrandListener extends PacketListenerAbstract {
 
     private final ProxyServer server;
     private final ConfigCache config;
+    private final PacketTypeCommon playPluginMessage;
+    private final PacketTypeCommon configurationPluginMessage;
 
     public ServerBrandListener(ProxyServer server, ConfigCache config) {
         super(PacketListenerPriority.HIGH);
         this.server = server;
         this.config = config;
+        this.playPluginMessage = resolvePacketType("Play");
+        this.configurationPluginMessage = resolvePacketType("Configuration");
+    }
+
+    /**
+     * PacketType.Play.Server.PLUGIN_MESSAGE has a companion for the configuration phase that only
+     * exists on PacketEvents builds made for 1.20.2+. Both are looked up so older builds still work.
+     *
+     * @param phase "Play" or "Configuration"
+     * @return the phase's server bound plugin message type, or null when the phase does not exist
+     */
+    private static PacketTypeCommon resolvePacketType(String phase) {
+        try {
+            Class<?> phaseClass = Class.forName(
+                    "com.github.retrooper.packetevents.protocol.packettype.PacketType$" + phase + "$Server");
+            Object value = phaseClass.getField("PLUGIN_MESSAGE").get(null);
+            if (value instanceof PacketTypeCommon) return (PacketTypeCommon) value;
+        } catch (ReflectiveOperationException ignored) {
+            // configuration phase does not exist on PacketEvents builds older than 1.20.2
+        }
+        return null;
     }
 
     @Override
     public void onPacketSend(PacketSendEvent event) {
         if (!config.f3_server_brand_enabled) return;
-        if (event.getPacketType() != PacketType.Play.Server.PLUGIN_MESSAGE) return;
+        PacketTypeCommon type = event.getPacketType();
+        boolean configurationPhase = configurationPluginMessage != null && type == configurationPluginMessage;
+        if (!configurationPhase && type != playPluginMessage) return;
 
-        WrapperPlayServerPluginMessage packet = new WrapperPlayServerPluginMessage(event);
         String channel;
         try {
-            channel = packet.getChannelName();
+            channel = configurationPhase
+                    ? readConfigurationChannel(event)
+                    : new WrapperPlayServerPluginMessage(event).getChannelName();
         } catch (Exception e) {
             // unreadable plugin message, leave it untouched
             return;
@@ -58,11 +88,36 @@ public class ServerBrandListener extends PacketListenerAbstract {
         }
 
         try {
-            packet.setData(buildBrandData(user));
+            writeBrand(event, configurationPhase, buildBrandData(user));
             event.markForReEncode(true);
         } catch (Exception e) {
             // the payload could not be rewritten, sending the original brand is better than failing
         }
+    }
+
+    /**
+     * The configuration wrapper is resolved reflectively rather than referenced directly: it is
+     * missing on PacketEvents builds that predate the configuration phase, and a direct reference
+     * would make this class fail to load on those builds.
+     */
+    private static String readConfigurationChannel(PacketSendEvent event) throws ReflectiveOperationException {
+        Object wrapper = configurationWrapper(event);
+        return (String) wrapper.getClass().getMethod("getChannelName").invoke(wrapper);
+    }
+
+    private static void writeBrand(PacketSendEvent event, boolean configurationPhase, byte[] data) throws ReflectiveOperationException {
+        if (!configurationPhase) {
+            new WrapperPlayServerPluginMessage(event).setData(data);
+            return;
+        }
+        Object wrapper = configurationWrapper(event);
+        wrapper.getClass().getMethod("setData", byte[].class).invoke(wrapper, (Object) data);
+    }
+
+    private static Object configurationWrapper(PacketSendEvent event) throws ReflectiveOperationException {
+        Class<?> wrapperClass = Class.forName(
+                "com.github.retrooper.packetevents.wrapper.configuration.server.WrapperConfigServerPluginMessage");
+        return wrapperClass.getConstructor(PacketSendEvent.class).newInstance(event);
     }
 
     private byte[] buildBrandData(User user) {
