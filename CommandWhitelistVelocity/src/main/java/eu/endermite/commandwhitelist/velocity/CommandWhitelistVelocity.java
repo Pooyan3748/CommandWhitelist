@@ -34,6 +34,8 @@ public class CommandWhitelistVelocity {
     private final Logger logger;
     private final Metrics.Factory metricsFactory;
     private final Injector injector;
+    private Object brandListener;
+    private boolean packetEventsAvailable;
 
     @Inject
     public CommandWhitelistVelocity(
@@ -52,7 +54,7 @@ public class CommandWhitelistVelocity {
 
     private void reloadConfig() {
         if (configCache == null)
-            configCache = new ConfigCache(folder.resolve("config.yml").toFile(), false, false, logger);
+            configCache = new ConfigCache(folder.resolve("config.yml").toFile(), false, false, packetEventsAvailable, logger);
         else
             configCache.reloadConfig();
     }
@@ -67,10 +69,44 @@ public class CommandWhitelistVelocity {
 
     @Subscribe
     public void onProxyInitialization(ProxyInitializeEvent event) {
+        packetEventsAvailable = server.getPluginManager().getPlugin("packetevents").isPresent();
         reloadConfig();
         injector.getInstance(VelocityMainCommand.class).register();
+        registerBrandListener();
         Metrics metrics = metricsFactory.make(this, 8704);
         metrics.addCustomChart(new SimplePie("proxy", () -> "Velocity"));
+    }
+
+    /**
+     * Registered once and always kept up to date through ConfigCache, so toggling the feature only
+     * needs a config reload. Loaded reflectively so the proxy still starts without PacketEvents.
+     */
+    private void registerBrandListener() {
+        if (!packetEventsAvailable) {
+            logger.warn("PacketEvents not found, f3_server_brand is unavailable.");
+            return;
+        }
+        try {
+            Class<?> listenerClass = Class.forName("eu.endermite.commandwhitelist.velocity.listener.ServerBrandListener");
+            brandListener = listenerClass.getConstructor(ProxyServer.class, ConfigCache.class)
+                    .newInstance(server, configCache);
+            registerBrandListener(brandListener);
+        } catch (ReflectiveOperationException e) {
+            logger.warn("Could not register the f3 server brand listener.", e);
+        }
+    }
+
+    private void registerBrandListener(Object listener) throws ReflectiveOperationException {
+        Class<?> eventsClass = Class.forName("com.github.retrooper.packetevents.PacketEvents");
+        Object api = eventsClass.getMethod("getAPI").invoke(null);
+        Object eventManager = api.getClass().getMethod("getEventManager").invoke(api);
+        // PacketListener is a class here, so the listener's own type is the one to look the method up on
+        Class<?> listenerType = Class.forName("com.github.retrooper.packetevents.event.PacketListener");
+        Class<?> priorityClass = Class.forName("com.github.retrooper.packetevents.event.PacketListenerPriority");
+        Object priority = priorityClass.getMethod("valueOf", String.class).invoke(null, "HIGH");
+        eventManager.getClass()
+                .getMethod("registerListener", listenerType, priorityClass)
+                .invoke(eventManager, listener, priority);
     }
 
     @Subscribe(order = PostOrder.LAST)

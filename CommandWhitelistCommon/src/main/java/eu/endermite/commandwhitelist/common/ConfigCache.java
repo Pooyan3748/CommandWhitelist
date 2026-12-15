@@ -13,7 +13,7 @@ public class ConfigCache {
     private final File configFile;
     private ConfigFile config;
     private final Object logger;
-    private final boolean canDoProtocolLib, supportsCommandDeniedMessage;
+    private final boolean canDoProtocolLib, supportsCommandDeniedMessage, supportsF3ServerBrand;
     private final HashMap<String, CWGroup> groupList = new LinkedHashMap<>();
     public String prefix, command_denied, no_permission, no_such_subcommand, config_reloaded, added_to_whitelist,
             removed_from_whitelist, group_doesnt_exist, subcommand_denied, command_denied_sound_key;
@@ -23,12 +23,20 @@ public class ConfigCache {
     public float command_denied_sound_pitch = 1.0f;
     public MessageType messageType = MessageType.CHAT;
     public boolean debug = false;
+    public boolean f3_server_brand_enabled = false;
+    public String f3_server_brand = "";
     private final String default_command_denied_sound_key = "entity.villager.no";
 
     public ConfigCache(File configFile, boolean canDoProtocolLib, boolean supportsCommandDeniedMessage, Object logger) {
+        this(configFile, canDoProtocolLib, supportsCommandDeniedMessage, false, logger);
+    }
+
+    public ConfigCache(File configFile, boolean canDoProtocolLib, boolean supportsCommandDeniedMessage,
+                       boolean supportsF3ServerBrand, Object logger) {
         this.configFile = configFile;
         this.canDoProtocolLib = canDoProtocolLib;
         this.supportsCommandDeniedMessage = supportsCommandDeniedMessage;
+        this.supportsF3ServerBrand = supportsF3ServerBrand;
         this.logger = logger;
 
         try {
@@ -72,6 +80,15 @@ public class ConfigCache {
             config.addDefault("command_denied_sound.key", "entity.villager.no");
             config.addDefault("command_denied_sound.volume", 1.0f);
             config.addDefault("command_denied_sound.pitch", 1.0f);
+        }
+
+        if (supportsF3ServerBrand) {
+            config.addDefault("f3_server_brand.enabled", false,
+                    "Replace the server brand shown in the top left of the F3 debug screen.\n" +
+                            "Requires the PacketEvents plugin to be installed.");
+            config.addDefault("f3_server_brand.brand", "&3Command&7-&3Whitelist",
+                    "The brand to display. %server% is replaced with the name of the server the player is on.\n" +
+                            "Colors accept & codes and legacy section sign codes.");
         }
 
         if (config.isNew()) {
@@ -146,6 +163,11 @@ public class ConfigCache {
             }
         }
         debug = config.getBoolean("debug", false);
+        if (supportsF3ServerBrand) {
+            f3_server_brand_enabled = config.getBoolean("f3_server_brand.enabled", false);
+            String brand = config.getString("f3_server_brand.brand");
+            f3_server_brand = brand == null ? "" : brand;
+        }
         if (supportsCommandDeniedMessage) {
             try {
                 String chatTypeId = config.getString("message_type");

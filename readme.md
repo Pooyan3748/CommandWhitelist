@@ -17,6 +17,7 @@ precisely what commands players can see and use.
 <li>Block tab completion</li>
 <li>Block command execution</li>
 <li>Block completion and execution of specified subcommands</li>
+<li>Set a custom F3 debug screen server brand on Velocity (requires PacketEvents)</li>
 </ul>
 
 <b>Compatible versions</b>: 1.8+
@@ -34,6 +35,18 @@ precisely what commands players can see and use.
 
 All features work on 1.8 except hiding denied commands from the client's command list and tab completion,
 which needs ProtocolLib on those old versions.
+
+<b>F3 server brand (Velocity only)</b>: install <a href="https://www.spigotmc.org/resources/packetevents-api.80279/">PacketEvents</a>
+and configure `f3_server_brand` in `config.yml`:
+
+```yaml
+f3_server_brand:
+  enabled: true
+  # %server% is replaced with the name of the server the player is on
+  brand: '&3My &7Server'
+```
+
+Colors accept `&` codes and `#RRGGBB` hex.
 
 [Download latest release](https://github.com/YouHaveTrouble/CommandWhitelist/releases/latest)
 
