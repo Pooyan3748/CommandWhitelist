@@ -91,8 +91,9 @@ public class CommandWhitelistVelocity {
             brandListener = listenerClass.getConstructor(ProxyServer.class, ConfigCache.class)
                     .newInstance(server, configCache);
             registerBrandListener(brandListener);
-        } catch (ReflectiveOperationException e) {
-            logger.warn("Could not register the f3 server brand listener.", e);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            // a brand override must never stop the plugin from loading
+            logger.warn("Could not register the f3 server brand listener, f3_server_brand is unavailable.", e);
         }
     }
 
@@ -100,13 +101,12 @@ public class CommandWhitelistVelocity {
         Class<?> eventsClass = Class.forName("com.github.retrooper.packetevents.PacketEvents");
         Object api = eventsClass.getMethod("getAPI").invoke(null);
         Object eventManager = api.getClass().getMethod("getEventManager").invoke(api);
-        // PacketListener is a class here, so the listener's own type is the one to look the method up on
-        Class<?> listenerType = Class.forName("com.github.retrooper.packetevents.event.PacketListener");
-        Class<?> priorityClass = Class.forName("com.github.retrooper.packetevents.event.PacketListenerPriority");
-        Object priority = priorityClass.getMethod("valueOf", String.class).invoke(null, "HIGH");
+        // PacketListener only exists on later PacketEvents releases, PacketListenerCommon is the
+        // stable registration type across versions
+        Class<?> listenerType = Class.forName("com.github.retrooper.packetevents.event.PacketListenerCommon");
         eventManager.getClass()
-                .getMethod("registerListener", listenerType, priorityClass)
-                .invoke(eventManager, listener, priority);
+                .getMethod("registerListener", listenerType)
+                .invoke(eventManager, listener);
     }
 
     @Subscribe(order = PostOrder.LAST)
