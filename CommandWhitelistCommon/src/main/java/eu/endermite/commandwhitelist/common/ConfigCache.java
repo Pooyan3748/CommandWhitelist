@@ -25,6 +25,9 @@ public class ConfigCache {
     public boolean debug = false;
     public boolean f3_server_brand_enabled = false;
     public String f3_server_brand = "";
+    public boolean server_list_version_enabled = false;
+    public String server_list_version = "";
+    public int server_list_protocol = -1;
     private final String default_command_denied_sound_key = "entity.villager.no";
 
     public ConfigCache(File configFile, boolean canDoProtocolLib, boolean supportsCommandDeniedMessage, Object logger) {
@@ -89,6 +92,14 @@ public class ConfigCache {
             config.addDefault("f3_server_brand.brand", "&3Command&7-&3Whitelist",
                     "The brand to display. %server% is replaced with the name of the server the player is on.\n" +
                             "Colors accept & codes and legacy section sign codes.");
+            config.addDefault("server_list_version.enabled", false,
+                    "Replace the version text and protocol shown when hovering the ping of the server in the server list.");
+            config.addDefault("server_list_version.version", "Velocity 1.7.2-26.3",
+                    "The version text to display.");
+            config.addDefault("server_list_version.protocol", -1,
+                    "The protocol number sent to clients. -1 keeps the proxy's own protocol, which is the safest option:\n" +
+                            "a wrong number makes the client think it is incompatible and shows it in red.\n" +
+                            "Examples: 769 is 1.21.4, 767 is 1.21.1, 775 is 1.21.8.");
         }
 
         if (config.isNew()) {
@@ -167,6 +178,11 @@ public class ConfigCache {
             f3_server_brand_enabled = config.getBoolean("f3_server_brand.enabled", false);
             String brand = config.getString("f3_server_brand.brand");
             f3_server_brand = brand == null ? "" : brand;
+
+            server_list_version_enabled = config.getBoolean("server_list_version.enabled", false);
+            String version = config.getString("server_list_version.version");
+            server_list_version = version == null ? "" : version;
+            server_list_protocol = config.getInteger("server_list_version.protocol", -1);
         }
         if (supportsCommandDeniedMessage) {
             try {

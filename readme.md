@@ -18,6 +18,7 @@ precisely what commands players can see and use.
 <li>Block command execution</li>
 <li>Block completion and execution of specified subcommands</li>
 <li>Set a custom F3 debug screen server brand on Velocity (requires PacketEvents)</li>
+<li>Set a custom server list version text on Velocity</li>
 </ul>
 
 <b>Compatible versions</b>: 1.8+
@@ -47,6 +48,18 @@ f3_server_brand:
 ```
 
 Colors accept `&` codes and `#RRGGBB` hex.
+
+<b>Server list version (Velocity only)</b>: replaces the text shown when hovering the ping of the
+server in the multiplayer list, which is normally something like `Velocity 1.7.2-26.3`.
+
+```yaml
+server_list_version:
+  enabled: true
+  version: 'My Server 1.8 - 26.3'
+  # -1 keeps the proxy protocol, which is what tells clients they can join.
+  # Set it only if you know the number the clients should see (769 is 1.21.4).
+  protocol: -1
+```
 
 [Download latest release](https://github.com/YouHaveTrouble/CommandWhitelist/releases/latest)
 

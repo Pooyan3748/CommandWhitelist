@@ -19,6 +19,7 @@ import eu.endermite.commandwhitelist.common.CommandUtil;
 import eu.endermite.commandwhitelist.common.ConfigCache;
 import eu.endermite.commandwhitelist.common.commands.CWCommand;
 import eu.endermite.commandwhitelist.velocity.command.VelocityMainCommand;
+import eu.endermite.commandwhitelist.velocity.listener.ServerListVersionListener;
 import org.bstats.charts.SimplePie;
 import org.bstats.velocity.Metrics;
 import org.slf4j.Logger;
@@ -73,6 +74,8 @@ public class CommandWhitelistVelocity {
         reloadConfig();
         injector.getInstance(VelocityMainCommand.class).register();
         registerBrandListener();
+        // the ping is a regular proxy event, it needs no PacketEvents
+        server.getEventManager().register(this, new ServerListVersionListener(configCache));
         Metrics metrics = metricsFactory.make(this, 8704);
         metrics.addCustomChart(new SimplePie("proxy", () -> "Velocity"));
     }
