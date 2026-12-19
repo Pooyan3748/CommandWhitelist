@@ -8,6 +8,8 @@ import eu.endermite.commandwhitelist.legacy.listeners.LegacyCommandPreProcessLis
 import eu.endermite.commandwhitelist.legacy.listeners.protocollib.PacketCommandPreProcessListener;
 import net.kyori.adventure.platform.bukkit.BukkitAudiences;
 import org.bukkit.Bukkit;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandMap;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.entity.Player;
@@ -108,6 +110,46 @@ public class CommandWhitelistLegacy extends JavaPlugin {
 
     public static BukkitAudiences getAudiences() {
         return audiences;
+    }
+
+    /**
+     * Operators may use anything, the whitelist is meant to restrict regular players.
+     *
+     * @param player Bukkit Player
+     * @return true when the player is an operator
+     */
+    public static boolean isOp(Player player) {
+        return player.isOp();
+    }
+
+    /**
+     * Whether a label belongs to a command registered by a plugin, which includes every backend
+     * plugin command. Used to leave proxied commands alone.
+     *
+     * @param label command label without the slash
+     * @return true when the label is a known plugin command
+     */
+    public static boolean isPluginCommand(String label) {
+        CommandMap commandMap = getCommandMap();
+        if (commandMap == null) return false;
+        Command command = commandMap.getCommand(label);
+        return command instanceof PluginCommand;
+    }
+
+    /**
+     * 1.8 has no Bukkit#getCommandMap, so the map is taken from the server instance reflectively.
+     *
+     * @return the command map, or null when it cannot be reached
+     */
+    private static CommandMap getCommandMap() {
+        try {
+            Object server = Bukkit.getServer();
+            if (server == null) return null;
+            Object commandMap = server.getClass().getMethod("getCommandMap").invoke(server);
+            return commandMap instanceof CommandMap ? (CommandMap) commandMap : null;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return null;
+        }
     }
 
     /**

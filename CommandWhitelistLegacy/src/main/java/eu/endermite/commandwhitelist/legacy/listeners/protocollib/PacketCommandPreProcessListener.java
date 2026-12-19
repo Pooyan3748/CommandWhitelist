@@ -42,10 +42,13 @@ public class PacketCommandPreProcessListener {
                 String string = packet.getStrings().read(0);
                 if (string == null || !string.startsWith("/")) return;
                 Player player = event.getPlayer();
+                if (CommandWhitelistLegacy.isOp(player)) return;
                 if (player.hasPermission(CWPermission.BYPASS.permission())) return;
                 ConfigCache config = CommandWhitelistLegacy.getConfigCache();
                 String caseSensitiveLabel = CommandUtil.getCommandLabel(string);
                 String label = caseSensitiveLabel.toLowerCase();
+                // Proxy commands are the proxy's business, only backend plugin commands are managed here
+                if (!CommandWhitelistLegacy.isPluginCommand(label)) return;
                 packet.getStrings().write(0, string.replaceFirst(caseSensitiveLabel, label));
 
                 HashSet<String> commands = CommandWhitelistLegacy.getCommands(player);
@@ -76,6 +79,7 @@ public class PacketCommandPreProcessListener {
             @Override
             public void onPacketReceiving(PacketEvent event) {
                 Player player = event.getPlayer();
+                if (CommandWhitelistLegacy.isOp(player)) return;
                 if (player.hasPermission(CWPermission.BYPASS.permission())) return;
                 String buffer;
                 try {
@@ -112,6 +116,7 @@ public class PacketCommandPreProcessListener {
             public void onPacketSending(PacketEvent event) {
                 if (event.getPacketType() != PacketType.Play.Server.COMMANDS) return;
                 Player player = event.getPlayer();
+                if (CommandWhitelistLegacy.isOp(player)) return;
                 if (player.hasPermission(CWPermission.BYPASS.permission())) return;
                 PacketContainer packet = event.getPacket();
                 HashSet<String> allowed = CommandWhitelistLegacy.getCommands(player);

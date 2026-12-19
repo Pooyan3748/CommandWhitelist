@@ -24,10 +24,15 @@ public class LegacyCommandPreProcessListener implements Listener {
     @EventHandler(priority = EventPriority.LOWEST)
     public void onPlayerCommandPreprocess(PlayerCommandPreprocessEvent event) {
         Player player = event.getPlayer();
+        // Operators are never restricted
+        if (CommandWhitelistLegacy.isOp(player)) return;
         if (player.hasPermission(CWPermission.BYPASS.permission())) return;
         String caseSensitiveLabel = CommandUtil.getCommandLabel(event.getMessage());
         String label = caseSensitiveLabel.toLowerCase();
         String messageWithoutSlash = event.getMessage().startsWith("/") ? event.getMessage().substring(1) : event.getMessage();
+
+        // Proxy commands are the proxy's business, only backend plugin commands are managed here
+        if (!CommandWhitelistLegacy.isPluginCommand(label)) return;
 
         BukkitAudiences audiences = CommandWhitelistLegacy.getAudiences();
         ConfigCache config = CommandWhitelistLegacy.getConfigCache();

@@ -134,10 +134,13 @@ public class CommandWhitelistVelocity {
         // Workaround for velocity executing "/ command" as valid command
         String command = event.getCommand().trim();
         if (command.startsWith("/")) command = command.substring(1);
+        String label = CommandUtil.getCommandLabel(command);
+
+        // Only proxy commands are managed here, backend commands belong to the backend server
+        if (!server.getCommandManager().hasCommand(label)) return;
 
         HashSet<String> allowedCommands = getCommands(player);
-        String label = CommandUtil.getCommandLabel(command);
-        if (server.getCommandManager().hasCommand(label) && !allowedCommands.contains(label)) {
+        if (!allowedCommands.contains(label)) {
             event.setResult(CommandExecuteEvent.CommandResult.forwardToServer());
             return;
         }
